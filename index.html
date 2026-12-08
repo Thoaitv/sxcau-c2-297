@@ -44,9 +44,22 @@ header{padding:8px 10px;font-size:15px}
 #play .btns button{flex:1;padding:8px 4px;font-size:13px;border-radius:10px;white-space:nowrap}
 main{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 }
+#home,#quiz{display:none}
+#home{max-width:380px;margin:32px auto}#home button{display:block;width:100%;margin:14px 0;padding:16px;font-size:18px}
+button:disabled{opacity:.45;cursor:default}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.nav button{padding:6px 12px;font-size:14px;border-color:var(--bd)}
+#mark{font-size:22px;line-height:1;min-width:46px}#mark.on{background:#ffb300;border-color:#ffb300;color:#fff}
 </style></head><body>
-<header>Biên phiên dịch cấp 2 – Sắp xếp câu <br/> Trung K297 - Cô Tươi</header>
+<header>Biên phiên dịch cấp 2 – Trung K297 - Cô Tươi</header>
 <main>
+<div id="home">
+<button class="p" id="resume">▶ Làm tiếp</button>
+<button id="marked">★ Làm những câu bookmark</button>
+<button id="fresh">↻ Làm từ đầu</button>
+</div>
+<div id="quiz">
+<div class="nav"><button id="homebtn">🏠 Trang chủ</button><button id="mark" title="Bookmark câu này" aria-label="Bookmark câu này">☆</button></div>
 <div class="top"><span id="no"></span>
 <span><select id="mode"><option value="seq">Theo thứ tự</option><option value="rand">Ngẫu nhiên</option><option value="exam">Thi thử (8 câu)</option></select></span>
 <span>Đúng: <b id="sc">0/0</b></span></div>
@@ -58,6 +71,7 @@ main{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 <div class="btns"><button id="redo">↩ Làm lại<span class="long"> câu này</span></button><button id="show">Xem đáp án</button><button class="p" id="next">Câu tiếp →</button></div>
 </div>
 <div id="end"></div>
+</div>
 </main>
 <script>
 const D=`您/预期的/价格/是/多少|Nín yùqī de jiàgé shì duōshao?|Giá mà ngài mong muốn là bao nhiêu?
@@ -233,7 +247,18 @@ const O=`您/价格/多少/是/预期的
 打篮球/他/去/周末/常常`.split('\n');
 D.forEach((q,i)=>q.c=O[i].split('/'));
 const $=id=>document.getElementById(id),sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-let list,idx,ok,wrong,cur,bank,zone,st;
+let list,idx,ok,wrong,cur,bank,zone,st,kind;
+// Lưu trữ: tiến trình làm theo thứ tự, bookmark
+const SEQ='sxc_seq',MARK='sxc_mark',VIEW='sxc_view';
+const read=(k,box)=>{try{return JSON.parse((box||localStorage).getItem(k))}catch(e){return null}};
+const write=(k,v,box)=>{try{(box||localStorage).setItem(k,JSON.stringify(v))}catch(e){}};
+const drop=k=>{try{localStorage.removeItem(k)}catch(e){}};
+const session=()=>{try{return window.sessionStorage}catch(e){return null}};
+const setView=v=>{const s=session();if(s){write(VIEW,v,s)}};
+const stored=read(MARK);
+let marks=new Set(Array.isArray(stored)?stored:[]);
+function saved(){const p=read(SEQ);return p&&Number.isInteger(p.idx)&&p.idx>=0&&p.idx<D.length&&Array.isArray(p.wrong)?p:null}
+function save(){if(kind==='seq'){write(SEQ,{idx,ok,result:st.result,wrong:wrong.map(w=>({n:w.q.n,you:w.you}))})}}
 // Thi thử: không lặp lại câu đã ra cho tới khi hết ngân hàng câu (nhớ cả sau khi tải lại trang)
 const KEY='sxc_exam';let hist={seen:[],last:[]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.seen)&&Array.isArray(s.last)){hist=s}}catch(e){}
@@ -242,37 +267,164 @@ let pick=sh(all.filter(q=>!hist.seen.includes(id(q)))).slice(0,8),seen=[...hist.
 if(pick.length<8){const more=sh(all.filter(q=>!pick.includes(q)&&!hist.last.includes(id(q)))).slice(0,8-pick.length);pick=sh([...pick,...more]);seen=pick.map(id)}
 hist={seen,last:pick.map(id)};try{localStorage.setItem(KEY,JSON.stringify(hist))}catch(e){}
 return pick}
-function start(src){const m=$('mode').value;list=src||(m=='seq'?[...D]:m=='rand'?sh(D):exam());idx=0;ok=0;wrong=[];$('end').style.display='none';$('play').style.display='';load()}
-function load(){cur=list[idx];bank=cur.c.map((t,i)=>({t,i}));zone=[];st={fin:0,counted:0,you:''};clearRes();render()}
+function screen(name){$('home').style.display=name==='home'?'block':'none';$('quiz').style.display=name==='home'?'none':'block';
+$('play').style.display=name==='play'?'':'none';$('end').style.display=name==='end'?'block':'none';window.scrollTo(0,0)}
+// k: seq | rand | exam | mark | wrong. resume: làm tiếp tiến trình đã lưu
+function start(k,resume,src){kind=k;list=src||(k==='seq'?[...D]:k==='rand'?sh(D):k==='mark'?D.filter(q=>marks.has(q.n)):exam());
+if(!list.length){home();return}
+const p=k==='seq'&&resume?saved():null;
+idx=p?p.idx:0;ok=p?p.ok:0;wrong=p?p.wrong.filter(w=>D[w.n-1]).map(w=>({q:D[w.n-1],you:String(w.you).replace(/[<>&]/g,'')})):[];
+setView(k);screen('play');load();if(p){st.result=p.result;save()}}
+function home(){setView('home');const p=saved();
+$('resume').style.display=p?'':'none';if(p){$('resume').textContent=`▶ Làm tiếp (câu ${p.idx+1} / ${D.length})`}
+$('marked').textContent=`★ Làm những câu bookmark (${marks.size})`;$('marked').disabled=!marks.size;screen('home')}
+function renderMark(){const on=marks.has(cur.n),b=$('mark');b.textContent=on?'★':'☆';b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+function load(){cur=list[idx];bank=cur.c.map((t,i)=>({t,i}));zone=[];st={fin:0,result:'',you:''};clearRes();render()}
 function clearRes(){$('res').className='res';$('zone').className='zone'}
-function render(){$('no').textContent=`Câu ${idx+1} / ${list.length} (đề số ${cur.n})`;$('sc').textContent=`${ok}/${ok+wrong.length}`;$('pb').style.width=(idx+1)/list.length*100+'%';$('next').textContent=idx==list.length-1?'Xem kết quả ✓':'Câu tiếp →';
+function render(){renderMark();save();$('no').textContent=`Câu ${idx+1} / ${list.length} (đề số ${cur.n})`;$('sc').textContent=`${ok}/${ok+wrong.length}`;$('pb').style.width=(idx+1)/list.length*100+'%';$('next').textContent=idx==list.length-1?'Xem kết quả ✓':'Câu tiếp →';
 const mk=(arr,to)=>arr.map(o=>{const e=document.createElement('div');e.className='w';e.textContent=o.t;e.onclick=()=>{if(!st.fin)move(o,to)};return e});
 $('zone').replaceChildren(...mk(zone,'bank'));$('bank').replaceChildren(...mk(bank,'zone'))}
 function move(o,to){if(to=='zone'){bank=bank.filter(x=>x!==o);zone.push(o)}else{zone=zone.filter(x=>x!==o);bank.push(o);bank.sort((x,y)=>x.i-y.i)}clearRes();render();if(!bank.length)check()}
-const ans=q=>`<div class="zh">${q.a.join('')}</div><div class="py">${q.py}</div><div class="vi">${q.vi}</div>${q.alt.length?`<div class="note">Cũng đúng: ${q.alt.join(' / ')}</div>`:''}${q.note?`<div class="note">${q.note}</div>`:''}`;
-function count(r){if(st.counted)return;st.counted=1;if(r)ok++;else wrong.push({q:cur,you:st.you})}
+// Pinyin và nghĩa của các đáp án phụ
+const ALT={
+"银行卡办理需要哪些手续": [
+"Yínhángkǎ bànlǐ xūyào nǎxiē shǒuxù?",
+"Thẻ ngân hàng khi làm cần những thủ tục nào?"
+],
+"这个假期我想先去上海然后坐飞机去香港": [
+"Zhège jiàqī wǒ xiǎng xiān qù Shànghǎi, ránhòu zuò fēijī qù Xiānggǎng.",
+"Kỳ nghỉ này tôi muốn đi Thượng Hải trước, sau đó đi máy bay đến Hồng Kông."
+],
+"这些中国菜我觉得比较油腻": [
+"Zhèxiē Zhōngguó cài wǒ juéde bǐjiào yóunì.",
+"Những món Trung Quốc này, tôi thấy khá ngấy."
+],
+"其他业务您还要办理吗": [
+"Qítā yèwù nín hái yào bànlǐ ma?",
+"Các nghiệp vụ khác, ngài còn muốn làm không?"
+],
+"2015年他从太原大学毕业": [
+"Èr líng yī wǔ nián tā cóng Tàiyuán Dàxué bìyè.",
+"Năm 2015, anh ấy tốt nghiệp Đại học Thái Nguyên."
+],
+"他从太原大学2015年毕业": [
+"Tā cóng Tàiyuán Dàxué èr líng yī wǔ nián bìyè.",
+"Anh ấy tốt nghiệp Đại học Thái Nguyên năm 2015."
+],
+"我们会尽快通知你面试结果": [
+"Wǒmen huì jǐnkuài tōngzhī nǐ miànshì jiéguǒ.",
+"Chúng tôi sẽ sớm thông báo cho bạn kết quả phỏng vấn."
+],
+"您卡上的余额不足不好意思": [
+"Nín kǎ shàng de yú'é bùzú, bù hǎoyìsi.",
+"Số dư trong thẻ của ngài không đủ, xin lỗi."
+],
+"星期三下午三点我派人过去": [
+"Xīngqīsān xiàwǔ sān diǎn wǒ pài rén guòqù.",
+"3 giờ chiều thứ Tư, tôi sẽ cử người qua đó."
+],
+"我派人星期三下午三点过去": [
+"Wǒ pài rén xīngqīsān xiàwǔ sān diǎn guòqù.",
+"Tôi sẽ cử người qua đó vào 3 giờ chiều thứ Tư."
+],
+"是不是你感冒了": [
+"Shì bu shì nǐ gǎnmào le?",
+"Có phải là bạn bị cảm rồi không?"
+],
+"电梯在哪儿上": [
+"Diàntī zài nǎr shàng?",
+"Thang máy lên ở đâu?"
+],
+"上电梯在哪儿": [
+"Shàng diàntī zài nǎr?",
+"Chỗ lên thang máy ở đâu?"
+],
+"请问怎么办理信用卡呢": [
+"Qǐngwèn, zěnme bànlǐ xìnyòngkǎ ne?",
+"Xin hỏi, làm thẻ tín dụng như thế nào ạ?"
+],
+"我已经安排满周四上午的日程了": [
+"Wǒ yǐjīng ānpái mǎn zhōusì shàngwǔ de rìchéng le.",
+"Tôi đã xếp kín lịch trình sáng thứ Năm rồi."
+],
+"爸爸喜欢一边看电视一边喝咖啡": [
+"Bàba xǐhuan yìbiān kàn diànshì yìbiān hē kāfēi.",
+"Bố thích vừa xem ti vi vừa uống cà phê."
+],
+"你只要努力就能成功": [
+"Nǐ zhǐyào nǔlì jiù néng chénggōng.",
+"Bạn chỉ cần nỗ lực thì sẽ thành công."
+],
+"很久我和这个学生没见面了": [
+"Hěn jiǔ wǒ hé zhège xuésheng méi jiànmiàn le.",
+"Đã lâu tôi và học sinh này không gặp."
+],
+"你的丈夫鼻子怎么了": [
+"Nǐ de zhàngfu bízi zěnme le?",
+"Chồng bạn mũi bị làm sao vậy?"
+],
+"什么时候举行会议": [
+"Shénme shíhou jǔxíng huìyì?",
+"Khi nào tổ chức cuộc họp?"
+],
+"他们班的学生很努力学习": [
+"Tāmen bān de xuésheng hěn nǔlì xuéxí.",
+"Học sinh lớp họ rất cố gắng học tập."
+],
+"自己的腿脚老年人要关心": [
+"Zìjǐ de tuǐjiǎo lǎoniánrén yào guānxīn.",
+"Đôi chân của mình, người già cần quan tâm."
+],
+"突然孩子发烧了": [
+"Tūrán háizi fāshāo le.",
+"Đột nhiên đứa trẻ bị sốt."
+],
+"对这条绿裤子她很满意": [
+"Duì zhè tiáo lǜ kùzi tā hěn mǎnyì.",
+"Với chiếc quần xanh lá này, cô ấy rất hài lòng."
+],
+"周末他常常去打篮球": [
+"Zhōumò tā chángcháng qù dǎ lánqiú.",
+"Cuối tuần anh ấy thường đi chơi bóng rổ."
+]
+};
+// s: đáp án đang hiển thị (đáp án người dùng xếp đúng, mặc định là đáp án chính)
+const ans=(q,s=q.ok[0])=>{const[py,vi]=s===q.ok[0]?[q.py,q.vi]:ALT[s],other=q.ok.filter(x=>x!==s);
+return`<div class="zh">${s}</div><div class="py">${py}</div><div class="vi">${vi}</div>${other.length?`<div class="note">Cũng đúng: ${other.join(' / ')}</div>`:''}${q.note?`<div class="note">${q.note}</div>`:''}`};
+// Làm sai rồi làm lại đúng thì chuyển thành đúng
+function count(r){if(st.result==='ok'){return}
+if(r){if(st.result==='bad'){wrong=wrong.filter(w=>w.q!==cur)}ok++;st.result='ok'}
+else if(!st.result){wrong.push({q:cur,you:st.you});st.result='bad'}}
 function check(){st.you=zone.map(o=>o.t).join('');const r=cur.ok.includes(st.you);st.fin=1;count(r);
 $('zone').className='zone '+(r?'ok':'bad');$('res').className='res '+(r?'ok':'bad');
-$('res').innerHTML=(r?'<h3>✓ Chính xác!</h3>':`<h3>✗ Chưa đúng</h3><div class="you">Bạn xếp: ${st.you}</div><b>Đáp án đúng:</b>`)+ans(cur);render()}
+$('res').innerHTML=(r?'<h3>✓ Chính xác!</h3>':`<h3>✗ Chưa đúng</h3><div class="you">Bạn xếp: ${st.you}</div><b>Đáp án đúng:</b>`)+ans(cur,r?st.you:undefined);render()}
 $('redo').onclick=()=>{bank=cur.c.map((t,i)=>({t,i}));zone=[];st.fin=0;clearRes();render()};
 $('show').onclick=()=>{st.you=st.you||'(xem đáp án)';count(false);$('res').className='res info';$('res').innerHTML='<h3>Đáp án</h3>'+ans(cur);render()};
-$('next').onclick=()=>{if(!st.counted){st.you='(bỏ qua)';count(false)}idx<list.length-1?(idx++,load(),window.scrollTo(0,0)):finish()};
-function finish(){$('play').style.display='none';const e=$('end');e.style.display='block';window.scrollTo(0,0);$('sc').textContent=`${ok}/${ok+wrong.length}`;
+$('next').onclick=()=>{if(!st.result){st.you='(bỏ qua)';count(false)}idx<list.length-1?(idx++,load(),window.scrollTo(0,0)):finish()};
+function finish(){if(kind==='seq'){drop(SEQ)}setView('home');screen('end');const e=$('end');$('sc').textContent=`${ok}/${ok+wrong.length}`;
 e.innerHTML=`<h2 style="text-align:center;margin:0">🎉 Tổng kết</h2><div class="big">${ok} / ${list.length} câu đúng</div><p style="text-align:center;font-size:18px">Điểm: <b>${Math.round(ok/list.length*1000)/100}/10</b> · Sai <b style="color:var(--bad)">${wrong.length}</b> câu</p>
 <div class="btns">${wrong.length?'<button class="p" id="rw">Làm lại các câu sai</button>':''}<button id="ra">Làm lại từ đầu</button></div>
 ${wrong.map(w=>`<div class="item"><b>Đề số ${w.q.n}</b> — <span style="color:var(--bad)">Bạn: ${w.you}</span>${ans(w.q)}</div>`).join('')}`;
-if(wrong.length)$('rw').onclick=()=>start(sh(wrong.map(w=>w.q)));$('ra').onclick=()=>start()}
-$('mode').onchange=()=>start();
+if(wrong.length){$('rw').onclick=()=>start('wrong',false,sh(wrong.map(w=>w.q)))}$('ra').onclick=()=>start(kind==='wrong'?$('mode').value:kind)}
+$('mode').onchange=()=>start($('mode').value,true);
+$('mark').onclick=()=>{if(marks.has(cur.n)){marks.delete(cur.n)}else{marks.add(cur.n)}write(MARK,[...marks]);renderMark()};
+$('homebtn').onclick=home;
+const go=(k,resume)=>{$('mode').value='seq';$('mode').dispatchEvent(new Event('sync'));start(k,resume)};
+$('resume').onclick=()=>go('seq',true);
+$('marked').onclick=()=>go('mark');
+$('fresh').onclick=()=>{drop(SEQ);go('seq')};
 // Dropdown tự vẽ, vẫn dùng giá trị của select #mode
 (()=>{const s=$('mode'),dd=document.createElement('div'),btn=document.createElement('button'),menu=document.createElement('div');
 dd.className='dd';btn.type='button';btn.className='dd-btn';menu.className='dd-menu';
 const toggle=v=>{dd.classList.toggle('open',v);btn.setAttribute('aria-expanded',v)};
 const items=[...s.options].map(o=>{const b=document.createElement('button');b.type='button';b.textContent=o.text;
-b.onclick=()=>{toggle(false);btn.focus();if(s.value!==o.value){s.value=o.value;sync();s.onchange()}};return b});
+b.onclick=()=>{toggle(false);btn.focus();if(s.value!==o.value||kind==='mark'||kind==='wrong'){s.value=o.value;sync();s.onchange()}};return b});
 function sync(){btn.textContent=s.options[s.selectedIndex].text;items.forEach((b,i)=>b.classList.toggle('on',i===s.selectedIndex))}
 btn.onclick=()=>toggle(!dd.classList.contains('open'));
 document.addEventListener('click',e=>{if(!dd.contains(e.target)){toggle(false)}});
 dd.addEventListener('keydown',e=>{if(e.key==='Escape'){toggle(false);btn.focus()}});
-menu.append(...items);dd.append(btn,menu);s.after(dd);toggle(false);sync()})();
-start();
+s.addEventListener('sync',sync);menu.append(...items);dd.append(btn,menu);s.after(dd);toggle(false);sync()})();
+// F5 khi đang làm theo thứ tự thì ở nguyên câu đó, còn lại về màn hình chọn
+const s0=session();
+if(s0&&read(VIEW,s0)==='seq'&&saved()){start('seq',true)}else{home()}
 </script></body></html>
