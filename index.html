@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sắp Xếp Câu</title>
 <style>
 :root{--bg:#e8f6fb;--card:#fff;--pri:#1e88e5;--pri2:#bfe3f7;--tx:#16324a;--mut:#56708a;--ok:#2e7d32;--okb:#e3f6e5;--bad:#c62828;--badb:#fdeaea;--bd:#90caf9}
@@ -23,11 +23,29 @@ main{max-width:900px;margin:auto;padding:16px}
 .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 button{font-size:16px;padding:12px 16px;border-radius:12px;border:2px solid var(--pri);background:var(--card);color:var(--pri);font-weight:600;cursor:pointer}
 button.p{background:var(--pri);color:#fff}
-select{font-size:15px;padding:6px;border-radius:8px}
+select{display:none}
+.dd{position:relative;display:inline-block}
+.dd-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:200px;padding:9px 14px;font-size:15px;color:var(--tx);border-width:2px;border-color:var(--bd);box-shadow:0 3px 0 var(--bd)}
+.dd-btn::after{content:"";width:7px;height:7px;border:solid var(--pri);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+.dd.open .dd-btn{border-color:var(--pri)}.dd.open .dd-btn::after{transform:translateY(2px) rotate(225deg)}
+.dd-menu{position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:10;padding:6px;background:var(--card);border:2px solid var(--bd);border-radius:14px;box-shadow:0 10px 24px rgba(0,0,0,.18);display:none}
+.dd.open .dd-menu{display:block}
+.dd-menu button{display:flex;justify-content:space-between;width:100%;padding:10px;font-size:15px;font-weight:500;text-align:left;color:var(--tx);border:0;border-radius:9px}
+.dd-menu button:hover,.dd-menu button:focus-visible{background:var(--pri2)}
+.dd-menu button.on{color:var(--pri);font-weight:700}.dd-menu button.on::after{content:"✓"}
 #end{display:none}.big{font-size:42px;font-weight:800;text-align:center;color:var(--pri);margin:10px 0}
 .item{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}.item .zh{font-size:22px}
+.bank:empty{display:none}.zone+.bank:empty+.res{margin-top:10px}
+@media (max-width:600px){
+header{padding:8px 10px;font-size:15px}
+#redo .long{display:none}
+.zone{min-height:90px}.bank{margin:14px 0}.res{margin-bottom:8px}
+#play .btns{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--bd);margin:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));gap:6px;flex-wrap:nowrap}
+#play .btns button{flex:1;padding:8px 4px;font-size:13px;border-radius:10px;white-space:nowrap}
+main{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+}
 </style></head><body>
-<header>Biên phiên dịch cấp 2 – Sắp xếp câu – Trung K297 - Cô Tươi</header>
+<header>Biên phiên dịch cấp 2 – Sắp xếp câu <br/> Trung K297 - Cô Tươi</header>
 <main>
 <div class="top"><span id="no"></span>
 <span><select id="mode"><option value="seq">Theo thứ tự</option><option value="rand">Ngẫu nhiên</option><option value="exam">Thi thử (8 câu)</option></select></span>
@@ -37,7 +55,7 @@ select{font-size:15px;padding:6px;border-radius:8px}
 <div class="zone" id="zone"></div>
 <div class="bank" id="bank"></div>
 <div class="res" id="res"></div>
-<div class="btns"><button id="redo">↩ Làm lại câu này</button><button id="show">Xem đáp án</button><button class="p" id="next">Câu tiếp →</button></div>
+<div class="btns"><button id="redo">↩ Làm lại<span class="long"> câu này</span></button><button id="show">Xem đáp án</button><button class="p" id="next">Câu tiếp →</button></div>
 </div>
 <div id="end"></div>
 </main>
@@ -238,11 +256,23 @@ $('zone').className='zone '+(r?'ok':'bad');$('res').className='res '+(r?'ok':'ba
 $('res').innerHTML=(r?'<h3>✓ Chính xác!</h3>':`<h3>✗ Chưa đúng</h3><div class="you">Bạn xếp: ${st.you}</div><b>Đáp án đúng:</b>`)+ans(cur);render()}
 $('redo').onclick=()=>{bank=cur.c.map((t,i)=>({t,i}));zone=[];st.fin=0;clearRes();render()};
 $('show').onclick=()=>{st.you=st.you||'(xem đáp án)';count(false);$('res').className='res info';$('res').innerHTML='<h3>Đáp án</h3>'+ans(cur);render()};
-$('next').onclick=()=>{if(!st.counted){st.you='(bỏ qua)';count(false)}idx<list.length-1?(idx++,load()):finish()};
+$('next').onclick=()=>{if(!st.counted){st.you='(bỏ qua)';count(false)}idx<list.length-1?(idx++,load(),window.scrollTo(0,0)):finish()};
 function finish(){$('play').style.display='none';const e=$('end');e.style.display='block';window.scrollTo(0,0);$('sc').textContent=`${ok}/${ok+wrong.length}`;
 e.innerHTML=`<h2 style="text-align:center;margin:0">🎉 Tổng kết</h2><div class="big">${ok} / ${list.length} câu đúng</div><p style="text-align:center;font-size:18px">Điểm: <b>${Math.round(ok/list.length*1000)/100}/10</b> · Sai <b style="color:var(--bad)">${wrong.length}</b> câu</p>
 <div class="btns">${wrong.length?'<button class="p" id="rw">Làm lại các câu sai</button>':''}<button id="ra">Làm lại từ đầu</button></div>
 ${wrong.map(w=>`<div class="item"><b>Đề số ${w.q.n}</b> — <span style="color:var(--bad)">Bạn: ${w.you}</span>${ans(w.q)}</div>`).join('')}`;
 if(wrong.length)$('rw').onclick=()=>start(sh(wrong.map(w=>w.q)));$('ra').onclick=()=>start()}
-$('mode').onchange=()=>start();start();
+$('mode').onchange=()=>start();
+// Dropdown tự vẽ, vẫn dùng giá trị của select #mode
+(()=>{const s=$('mode'),dd=document.createElement('div'),btn=document.createElement('button'),menu=document.createElement('div');
+dd.className='dd';btn.type='button';btn.className='dd-btn';menu.className='dd-menu';
+const toggle=v=>{dd.classList.toggle('open',v);btn.setAttribute('aria-expanded',v)};
+const items=[...s.options].map(o=>{const b=document.createElement('button');b.type='button';b.textContent=o.text;
+b.onclick=()=>{toggle(false);btn.focus();if(s.value!==o.value){s.value=o.value;sync();s.onchange()}};return b});
+function sync(){btn.textContent=s.options[s.selectedIndex].text;items.forEach((b,i)=>b.classList.toggle('on',i===s.selectedIndex))}
+btn.onclick=()=>toggle(!dd.classList.contains('open'));
+document.addEventListener('click',e=>{if(!dd.contains(e.target)){toggle(false)}});
+dd.addEventListener('keydown',e=>{if(e.key==='Escape'){toggle(false);btn.focus()}});
+menu.append(...items);dd.append(btn,menu);s.after(dd);toggle(false);sync()})();
+start();
 </script></body></html>
