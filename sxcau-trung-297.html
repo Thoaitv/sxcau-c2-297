@@ -116,11 +116,6 @@ const D=`您/预期的/价格/是/多少|Nín yùqī de jiàgé shì duōshao?|G
 菜单/被/服务员/拿走了|Càidān bèi fúwùyuán názǒu le.|Thực đơn bị nhân viên phục vụ mang đi rồi.
 中国南方/的雨水/比/北方/多|Zhōngguó nánfāng de yǔshuǐ bǐ běifāng duō.|Lượng mưa ở miền Nam Trung Quốc nhiều hơn miền Bắc.
 把/冰箱/放在/厨房里/吧|Bǎ bīngxiāng fàng zài chúfáng lǐ ba.|Hãy đặt tủ lạnh vào trong bếp đi.|Đề gốc là 放, cô đã thêm 在
-那/位/邻居/很热情|Nà wèi línjū hěn rèqíng.|Người hàng xóm đó rất nhiệt tình.
-这个/楼/一共/三层|Zhège lóu yígòng sān céng.|Tòa nhà này tổng cộng có ba tầng.
-菜单/被/服务员/拿走了|Càidān bèi fúwùyuán názǒu le.|Thực đơn bị nhân viên phục vụ mang đi rồi.
-中国南方的雨水/比/北方/多|Zhōngguó nánfāng de yǔshuǐ bǐ běifāng duō.|Lượng mưa ở miền Nam Trung Quốc nhiều hơn miền Bắc.
-把/冰箱/放在/厨房里/吧|Bǎ bīngxiāng fàng zài chúfáng lǐ ba.|Hãy đặt tủ lạnh vào trong bếp đi.
 蛋糕/被/我/吃了|Dàngāo bèi wǒ chī le.|Bánh ngọt bị tôi ăn mất rồi.
 猫是/一种/爱干净的/动物|Māo shì yì zhǒng ài gānjìng de dòngwù.|Mèo là loài động vật thích sạch sẽ.
 那个/体育馆/能坐/两万人|Nàge tǐyùguǎn néng zuò liǎng wàn rén.|Nhà thi đấu đó chứa được hai vạn (20.000) người.
@@ -132,21 +127,116 @@ const D=`您/预期的/价格/是/多少|Nín yùqī de jiàgé shì duōshao?|G
 请/根据/要求/回答/问题|Qǐng gēnjù yāoqiú huídá wèntí.|Hãy trả lời câu hỏi theo yêu cầu.
 街道/被/打扫/干净了|Jiēdào bèi dǎsǎo gānjìng le.|Đường phố đã được quét dọn sạch sẽ.
 他/周末/常常/去/打篮球|Tā zhōumò chángcháng qù dǎ lánqiú.|Cuối tuần anh ấy thường đi chơi bóng rổ.||周末他常常去打篮球`.split('\n').map((s,i)=>{const[a,py,vi,note,alt]=s.split('|'),c=a.split('/');return{n:i+1,a:c,py,vi,note,alt:alt?alt.split(','):[],ok:[c.join(''),...(alt?alt.split(','):[])]}});
+// Thứ tự thẻ từ đúng như đề cương (câu 74, 85 theo cô Tươi)
+const O=`您/价格/多少/是/预期的
+放暑假/打算/快/你/做什么/了
+手续/哪些/办理/银行卡/需要
+去香港/这个假期/坐飞机/我想先/去上海/然后
+就/睡觉/一/回家/他弟弟
+比较/油腻/我/这些中国菜/觉得
+行李寄存卡/填/请/一下
+房子/的/他/想/多大/租
+为了/的/友谊/干杯/我们
+吗/您/办理/业务/其他/还要
+他/上海/看/去/朋友/一个/要
+打算/一/我/回国/放假/就
+他/从太原/毕业/2015年/大学
+申请表/填/您只要/就可以了/一张
+多少/房租/的/是/每个月
+面试结果/我们/你/会尽快/通知
+干杯/合作/我们/为/的
+手机/的/不能/开机/正常/我
+余额/不好意思/不足/卡上的/您
+我/过去/星期三/派人/下午三点
+银行/怎么/坐车/去
+李/经理/请问/吗/在
+感冒/是不是/你/了
+哪儿/在/电梯/上
+你/租/想/什么/价位的
+看看/您/能/我/帮/吗
+享受/您/九/折优惠/可以
+办理/信用卡/请问/怎么/呢
+了/把/大衣/我/洗干净
+我已经/日程/周四上午的/安排满/了
+喝咖啡/一边/喜欢/一边/爸爸/看电视
+是/飞机/山本/坐/去的
+成功/就/努力/你/只要/能
+你/吧/帮我/入住手续/办理
+弟弟/笑了/高兴地
+简单/上午/比较/的考试
+越来越好/变得/这个城市的环境/了
+送给他/那位/医生/一个礼物
+其他班的成绩/提高/有/也/很大
+先/菜单/我们/看看
+她/带/忘了/护照
+很/这些/葡萄/新鲜
+都/黑色的/熊猫的/眼睛和耳朵/是
+你/冷水/洗澡/用/敢不敢
+送给/她决定/把手机/弟弟
+见面/没/我和这个学生/很久/了
+经常/的/春天/刮风/这个城市
+他的汉字/写/很漂亮/得
+花了/叔叔的/900块钱/太阳镜
+我的包/药/在/里
+接女朋友/他/去/要/机场
+还/你/脚下的路/长/很
+她/用铅笔写字/不/喜欢
+怎么了/鼻子/你/的/丈夫
+黑色/李小姐/是/的/的头发
+时候/举行/会议/什么
+努力/学习/很/他们班的学生
+喜欢/吃/都/马和羊/草
+自己的/腿脚/老年人/要/关心
+咖啡里/放糖/不要
+干净了/把/碗和筷子/洗/吗
+孩子/了/突然/发烧
+这个句子/游戏结束/表示/看到
+她/很/这条绿裤子/对/满意
+我/中国/文化/喜欢
+被/写错/他的姓名/了
+不到/一米七/她/身高
+羊的/画/现在/耳朵和鼻子
+如果/就/更好了/有面条
+那/邻居/很热情/位
+这个/三层/一共/楼
+菜单/服务员/拿走了/被
+比/北方/中国南方/多/的雨水
+把/厨房里/吧/冰箱/放在
+被/我/吃了/蛋糕
+爱干净的/猫是/一种/动物
+那个/两万人/能坐/体育馆
+树/街道两边的/真高/长得
+词/请用/黑板上的/一个句子/写
+蓝小姐/热情/非常/对人
+邻居/高兴地/走了
+妹妹/像妈妈/最/长得
+请/要求/回答/根据/问题
+干净了/被/打扫/街道
+打篮球/他/去/周末/常常`.split('\n');
+D.forEach((q,i)=>q.c=O[i].split('/'));
 const $=id=>document.getElementById(id),sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 let list,idx,ok,wrong,cur,bank,zone,st;
-function start(src){const m=$('mode').value;list=src||(m=='seq'?[...D]:m=='rand'?sh(D):sh(D).slice(0,8));idx=0;ok=0;wrong=[];$('end').style.display='none';$('play').style.display='';load()}
-function load(){cur=list[idx];let b;do b=sh(cur.a);while(b.length>1&&cur.ok.includes(b.join('')));bank=b.map(t=>({t}));zone=[];st={fin:0,counted:0,you:''};clearRes();render()}
+// Thi thử: không lặp lại câu đã ra cho tới khi hết ngân hàng câu (nhớ cả sau khi tải lại trang)
+const KEY='sxc_exam';let hist={seen:[],last:[]};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.seen)&&Array.isArray(s.last)){hist=s}}catch(e){}
+function exam(){const id=q=>q.a.join(''),all=[...new Map(D.map(q=>[id(q),q])).values()];
+let pick=sh(all.filter(q=>!hist.seen.includes(id(q)))).slice(0,8),seen=[...hist.seen,...pick.map(id)];
+if(pick.length<8){const more=sh(all.filter(q=>!pick.includes(q)&&!hist.last.includes(id(q)))).slice(0,8-pick.length);pick=sh([...pick,...more]);seen=pick.map(id)}
+hist={seen,last:pick.map(id)};try{localStorage.setItem(KEY,JSON.stringify(hist))}catch(e){}
+return pick}
+function start(src){const m=$('mode').value;list=src||(m=='seq'?[...D]:m=='rand'?sh(D):exam());idx=0;ok=0;wrong=[];$('end').style.display='none';$('play').style.display='';load()}
+function load(){cur=list[idx];bank=cur.c.map((t,i)=>({t,i}));zone=[];st={fin:0,counted:0,you:''};clearRes();render()}
 function clearRes(){$('res').className='res';$('zone').className='zone'}
 function render(){$('no').textContent=`Câu ${idx+1} / ${list.length} (đề số ${cur.n})`;$('sc').textContent=`${ok}/${ok+wrong.length}`;$('pb').style.width=(idx+1)/list.length*100+'%';$('next').textContent=idx==list.length-1?'Xem kết quả ✓':'Câu tiếp →';
 const mk=(arr,to)=>arr.map(o=>{const e=document.createElement('div');e.className='w';e.textContent=o.t;e.onclick=()=>{if(!st.fin)move(o,to)};return e});
 $('zone').replaceChildren(...mk(zone,'bank'));$('bank').replaceChildren(...mk(bank,'zone'))}
-function move(o,to){if(to=='zone'){bank=bank.filter(x=>x!==o);zone.push(o)}else{zone=zone.filter(x=>x!==o);bank.push(o)}clearRes();render();if(!bank.length)check()}
+function move(o,to){if(to=='zone'){bank=bank.filter(x=>x!==o);zone.push(o)}else{zone=zone.filter(x=>x!==o);bank.push(o);bank.sort((x,y)=>x.i-y.i)}clearRes();render();if(!bank.length)check()}
 const ans=q=>`<div class="zh">${q.a.join('')}</div><div class="py">${q.py}</div><div class="vi">${q.vi}</div>${q.alt.length?`<div class="note">Cũng đúng: ${q.alt.join(' / ')}</div>`:''}${q.note?`<div class="note">${q.note}</div>`:''}`;
 function count(r){if(st.counted)return;st.counted=1;if(r)ok++;else wrong.push({q:cur,you:st.you})}
 function check(){st.you=zone.map(o=>o.t).join('');const r=cur.ok.includes(st.you);st.fin=1;count(r);
 $('zone').className='zone '+(r?'ok':'bad');$('res').className='res '+(r?'ok':'bad');
 $('res').innerHTML=(r?'<h3>✓ Chính xác!</h3>':`<h3>✗ Chưa đúng</h3><div class="you">Bạn xếp: ${st.you}</div><b>Đáp án đúng:</b>`)+ans(cur);render()}
-$('redo').onclick=()=>{bank=sh(cur.a).map(t=>({t}));zone=[];st.fin=0;clearRes();render()};
+$('redo').onclick=()=>{bank=cur.c.map((t,i)=>({t,i}));zone=[];st.fin=0;clearRes();render()};
 $('show').onclick=()=>{st.you=st.you||'(xem đáp án)';count(false);$('res').className='res info';$('res').innerHTML='<h3>Đáp án</h3>'+ans(cur);render()};
 $('next').onclick=()=>{if(!st.counted){st.you='(bỏ qua)';count(false)}idx<list.length-1?(idx++,load()):finish()};
 function finish(){$('play').style.display='none';const e=$('end');e.style.display='block';window.scrollTo(0,0);$('sc').textContent=`${ok}/${ok+wrong.length}`;
