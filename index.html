@@ -49,17 +49,34 @@ main{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 button:disabled{opacity:.45;cursor:default}
 .nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .nav button{padding:6px 12px;font-size:14px;border-color:var(--bd)}
-#mark{font-size:22px;line-height:1;min-width:46px}#mark.on{background:#ffb300;border-color:#ffb300;color:#fff}
+#mark,#skip{font-size:22px;line-height:1;min-width:46px}#mark.on{background:#ffb300;border-color:#ffb300;color:#fff}
+.acts{display:flex;gap:8px;align-items:stretch}#skip.on{background:var(--ok);border-color:var(--ok);color:var(--card)}
+dialog{width:min(340px,calc(100vw - 32px));border:2px solid var(--bd);border-radius:16px;background:var(--card);color:var(--tx);padding:20px;text-align:center}
+dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 12px;font-size:20px;color:var(--pri)}
+#num{width:100%;font-size:22px;text-align:center;padding:10px;border:2px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:6px 0}
 </style></head><body>
-<header>Biên phiên dịch cấp 2 – Trung K297 - Cô Tươi</header>
+<header>Biên phiên dịch cấp 2 – Sắp xếp câu – Trung K297 - Cô Tươi</header>
 <main>
 <div id="home">
 <button class="p" id="resume">▶ Làm tiếp</button>
 <button id="marked">★ Làm những câu bookmark</button>
 <button id="fresh">↻ Làm từ đầu</button>
+<button id="from">🎯 Ôn từ câu...</button>
 </div>
+<dialog id="jump"><form id="jumpform" novalidate>
+<h3>Ôn từ câu số mấy?</h3>
+<input id="num" type="number" inputmode="numeric" min="1" max="85" placeholder="1 – 85" aria-label="Số câu">
+<div class="err" id="numerr"></div>
+<div class="btns"><button type="button" id="jumpclose">Đóng</button><button class="p">Ôn</button></div>
+</form></dialog>
+<dialog id="done">
+<h3>🎉 Chúc mừng!</h3>
+<p id="donetext"></p>
+<div class="btns"><button id="doneclose">Về trang chủ</button><button class="p" id="again">Thi lại từ đầu</button></div>
+</dialog>
 <div id="quiz">
-<div class="nav"><button id="homebtn">🏠 Trang chủ</button><button id="mark" title="Bookmark câu này" aria-label="Bookmark câu này">☆</button></div>
+<div class="nav"><button id="homebtn">🏠 Trang chủ</button><span class="acts"><button id="skip" title="Đã thuộc: không đưa câu này vào thi thử" aria-label="Đã thuộc">✓</button><button id="mark" title="Bookmark câu này" aria-label="Bookmark câu này">☆</button></span></div>
 <div class="top"><span id="no"></span>
 <span><select id="mode"><option value="seq">Theo thứ tự</option><option value="rand">Ngẫu nhiên</option><option value="exam">Thi thử (8 câu)</option></select></span>
 <span>Đúng: <b id="sc">0/0</b></span></div>
@@ -247,7 +264,7 @@ const O=`您/价格/多少/是/预期的
 打篮球/他/去/周末/常常`.split('\n');
 D.forEach((q,i)=>q.c=O[i].split('/'));
 const $=id=>document.getElementById(id),sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-let list,idx,ok,wrong,cur,bank,zone,st,kind;
+let list,idx,ok,wrong,cur,bank,zone,st,kind,from=0;
 // Lưu trữ: tiến trình làm theo thứ tự, bookmark
 const SEQ='sxc_seq',MARK='sxc_mark',VIEW='sxc_view';
 const read=(k,box)=>{try{return JSON.parse((box||localStorage).getItem(k))}catch(e){return null}};
@@ -258,30 +275,37 @@ const setView=v=>{const s=session();if(s){write(VIEW,v,s)}};
 const stored=read(MARK);
 let marks=new Set(Array.isArray(stored)?stored:[]);
 function saved(){const p=read(SEQ);return p&&Number.isInteger(p.idx)&&p.idx>=0&&p.idx<D.length&&Array.isArray(p.wrong)?p:null}
-function save(){if(kind==='seq'){write(SEQ,{idx,ok,result:st.result,wrong:wrong.map(w=>({n:w.q.n,you:w.you}))})}}
+function save(){if(kind==='seq'){write(SEQ,{idx,from,ok,result:st.result,wrong:wrong.map(w=>({n:w.q.n,you:w.you}))})}}
 // Thi thử: không lặp lại câu đã ra cho tới khi hết ngân hàng câu (nhớ cả sau khi tải lại trang)
-const KEY='sxc_exam';let hist={seen:[],last:[]};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.seen)&&Array.isArray(s.last)){hist=s}}catch(e){}
-function exam(){const id=q=>q.a.join(''),all=[...new Map(D.map(q=>[id(q),q])).values()];
-let pick=sh(all.filter(q=>!hist.seen.includes(id(q)))).slice(0,8),seen=[...hist.seen,...pick.map(id)];
-if(pick.length<8){const more=sh(all.filter(q=>!pick.includes(q)&&!hist.last.includes(id(q)))).slice(0,8-pick.length);pick=sh([...pick,...more]);seen=pick.map(id)}
-hist={seen,last:pick.map(id)};try{localStorage.setItem(KEY,JSON.stringify(hist))}catch(e){}
-return pick}
+// Câu được tính là đã ra khi đã hiện lên màn hình. Câu "đã thuộc" không đưa vào thi thử
+const KEY='sxc_exam',SKIP='sxc_skip';
+const hist=read(KEY),skipStored=read(SKIP);
+let seen=new Set(hist&&Array.isArray(hist.seen)?hist.seen:[]),skips=new Set(Array.isArray(skipStored)?skipStored:[]);
+const qid=q=>q.a.join('');
+const pool=()=>D.filter(q=>!skips.has(q.n)&&!seen.has(qid(q)));
+const exam=()=>sh(pool()).slice(0,8);
+function congrats(){const learned=D.filter(q=>skips.has(q.n)).length,all=learned===D.length;
+$('donetext').textContent=all?`Bạn đã đánh dấu thuộc cả ${D.length} câu.`:`Bạn đã thi đủ ${D.length-learned} câu`+(learned?` (không tính ${learned} câu đã thuộc).`:'.');
+$('again').style.display=all?'none':'';if(!$('done').open){$('done').showModal()}}
 function screen(name){$('home').style.display=name==='home'?'block':'none';$('quiz').style.display=name==='home'?'none':'block';
 $('play').style.display=name==='play'?'':'none';$('end').style.display=name==='end'?'block':'none';window.scrollTo(0,0)}
 // k: seq | rand | exam | mark | wrong. resume: làm tiếp tiến trình đã lưu
-function start(k,resume,src){kind=k;list=src||(k==='seq'?[...D]:k==='rand'?sh(D):k==='mark'?D.filter(q=>marks.has(q.n)):exam());
-if(!list.length){home();return}
+function start(k,resume,src,begin){const next=src||(k==='seq'?[...D]:k==='rand'?sh(D):k==='mark'?D.filter(q=>marks.has(q.n)):exam());
+if(!next.length){if(k==='exam'){setMode(kind==='rand'?'rand':'seq');congrats()}else{home()}return}
+kind=k;list=next;
 const p=k==='seq'&&resume?saved():null;
-idx=p?p.idx:0;ok=p?p.ok:0;wrong=p?p.wrong.filter(w=>D[w.n-1]).map(w=>({q:D[w.n-1],you:String(w.you).replace(/[<>&]/g,'')})):[];
+// from: câu bắt đầu ôn (Ôn từ câu...), điểm chỉ tính từ câu này
+from=p?(p.from||0):(begin||0);
+idx=p?p.idx:from;ok=p?p.ok:0;wrong=p?p.wrong.filter(w=>D[w.n-1]).map(w=>({q:D[w.n-1],you:String(w.you).replace(/[<>&]/g,'')})):[];
 setView(k);screen('play');load();if(p){st.result=p.result;save()}}
 function home(){setView('home');const p=saved();
 $('resume').style.display=p?'':'none';if(p){$('resume').textContent=`▶ Làm tiếp (câu ${p.idx+1} / ${D.length})`}
 $('marked').textContent=`★ Làm những câu bookmark (${marks.size})`;$('marked').disabled=!marks.size;screen('home')}
+function renderSkip(){const on=skips.has(cur.n),b=$('skip');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
 function renderMark(){const on=marks.has(cur.n),b=$('mark');b.textContent=on?'★':'☆';b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
-function load(){cur=list[idx];bank=cur.c.map((t,i)=>({t,i}));zone=[];st={fin:0,result:'',you:''};clearRes();render()}
+function load(){cur=list[idx];if(kind==='exam'){seen.add(qid(cur));write(KEY,{seen:[...seen]})}bank=cur.c.map((t,i)=>({t,i}));zone=[];st={fin:0,result:'',you:''};clearRes();render()}
 function clearRes(){$('res').className='res';$('zone').className='zone'}
-function render(){renderMark();save();$('no').textContent=`Câu ${idx+1} / ${list.length} (đề số ${cur.n})`;$('sc').textContent=`${ok}/${ok+wrong.length}`;$('pb').style.width=(idx+1)/list.length*100+'%';$('next').textContent=idx==list.length-1?'Xem kết quả ✓':'Câu tiếp →';
+function render(){renderMark();renderSkip();save();$('no').textContent=`Câu ${idx+1} / ${list.length} (đề số ${cur.n})`;$('sc').textContent=`${ok}/${ok+wrong.length}`;$('pb').style.width=(idx+1)/list.length*100+'%';$('next').textContent=idx==list.length-1?'Xem kết quả ✓':'Câu tiếp →';
 const mk=(arr,to)=>arr.map(o=>{const e=document.createElement('div');e.className='w';e.textContent=o.t;e.onclick=()=>{if(!st.fin)move(o,to)};return e});
 $('zone').replaceChildren(...mk(zone,'bank'));$('bank').replaceChildren(...mk(bank,'zone'))}
 function move(o,to){if(to=='zone'){bank=bank.filter(x=>x!==o);zone.push(o)}else{zone=zone.filter(x=>x!==o);bank.push(o);bank.sort((x,y)=>x.i-y.i)}clearRes();render();if(!bank.length)check()}
@@ -401,15 +425,25 @@ $('res').innerHTML=(r?'<h3>✓ Chính xác!</h3>':`<h3>✗ Chưa đúng</h3><div
 $('redo').onclick=()=>{bank=cur.c.map((t,i)=>({t,i}));zone=[];st.fin=0;clearRes();render()};
 $('show').onclick=()=>{st.you=st.you||'(xem đáp án)';count(false);$('res').className='res info';$('res').innerHTML='<h3>Đáp án</h3>'+ans(cur);render()};
 $('next').onclick=()=>{if(!st.result){st.you='(bỏ qua)';count(false)}idx<list.length-1?(idx++,load(),window.scrollTo(0,0)):finish()};
-function finish(){if(kind==='seq'){drop(SEQ)}setView('home');screen('end');const e=$('end');$('sc').textContent=`${ok}/${ok+wrong.length}`;
-e.innerHTML=`<h2 style="text-align:center;margin:0">🎉 Tổng kết</h2><div class="big">${ok} / ${list.length} câu đúng</div><p style="text-align:center;font-size:18px">Điểm: <b>${Math.round(ok/list.length*1000)/100}/10</b> · Sai <b style="color:var(--bad)">${wrong.length}</b> câu</p>
+function finish(){if(kind==='seq'){drop(SEQ)}setView('home');screen('end');const e=$('end'),total=list.length-(kind==='seq'?from:0);$('sc').textContent=`${ok}/${ok+wrong.length}`;
+e.innerHTML=`<h2 style="text-align:center;margin:0">🎉 Tổng kết</h2><div class="big">${ok} / ${total} câu đúng</div><p style="text-align:center;font-size:18px">Điểm: <b>${Math.round(ok/total*1000)/100}/10</b> · Sai <b style="color:var(--bad)">${wrong.length}</b> câu</p>
 <div class="btns">${wrong.length?'<button class="p" id="rw">Làm lại các câu sai</button>':''}<button id="ra">Làm lại từ đầu</button></div>
 ${wrong.map(w=>`<div class="item"><b>Đề số ${w.q.n}</b> — <span style="color:var(--bad)">Bạn: ${w.you}</span>${ans(w.q)}</div>`).join('')}`;
-if(wrong.length){$('rw').onclick=()=>start('wrong',false,sh(wrong.map(w=>w.q)))}$('ra').onclick=()=>start(kind==='wrong'?$('mode').value:kind)}
+if(wrong.length){$('rw').onclick=()=>start('wrong',false,sh(wrong.map(w=>w.q)))}$('ra').onclick=()=>start(kind==='wrong'?$('mode').value:kind);if(kind==='exam'&&!pool().length){congrats()}}
 $('mode').onchange=()=>start($('mode').value,true);
 $('mark').onclick=()=>{if(marks.has(cur.n)){marks.delete(cur.n)}else{marks.add(cur.n)}write(MARK,[...marks]);renderMark()};
 $('homebtn').onclick=home;
-const go=(k,resume)=>{$('mode').value='seq';$('mode').dispatchEvent(new Event('sync'));start(k,resume)};
+function setMode(v){$('mode').value=v;$('mode').dispatchEvent(new Event('sync'))}
+const go=(k,resume,begin)=>{setMode('seq');start(k,resume,undefined,begin)};
+$('skip').onclick=()=>{if(skips.has(cur.n)){skips.delete(cur.n)}else{skips.add(cur.n)}write(SKIP,[...skips]);renderSkip()};
+$('from').onclick=()=>{$('num').value='';$('numerr').textContent='';$('jump').showModal();$('num').focus()};
+$('jumpclose').onclick=()=>$('jump').close();
+$('num').oninput=()=>{$('numerr').textContent=''};
+$('jumpform').onsubmit=e=>{e.preventDefault();const n=Number($('num').value);
+if(!Number.isInteger(n)||n<1||n>D.length){$('numerr').textContent=`Nhập số từ 1 đến ${D.length}`;return}
+$('jump').close();drop(SEQ);go('seq',false,n-1)};
+$('again').onclick=()=>{seen.clear();write(KEY,{seen:[]});$('done').close();setMode('exam');start('exam')};
+$('doneclose').onclick=()=>{$('done').close();home()};
 $('resume').onclick=()=>go('seq',true);
 $('marked').onclick=()=>go('mark');
 $('fresh').onclick=()=>{drop(SEQ);go('seq')};
